@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Simulador Purple Team</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f8f9fa;
+    --color-border-tertiary: #e9ecef;
+    --color-border-secondary: #dee2e6;
+    --color-text-primary: #212529;
+    --color-text-secondary: #6c757d;
+    --border-radius-lg: 8px;
+    --border-radius-md: 4px;
+    --font-ui: 'Inter', sans-serif;
+    --font-code: 'Fira Code', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--color-background-secondary);
+    display: flex; justify-content: center; padding: 20px;
+    font-family: var(--font-ui);
+  }
+
+  .ps-wrap {
+    background: var(--color-background-primary);
+    width: 100%; max-width: 1000px;
+    border-radius: var(--border-radius-lg);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    min-height: 500px; padding: 2rem; position: relative;
+  }
+
+  .ps-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.5rem; padding-bottom: 1rem;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+
+  .ps-title { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #4B0082; text-transform: uppercase;}
+  .ps-subtitle { font-size: 13px; color: var(--color-text-secondary); font-family: var(--font-code); margin-top: 4px; }
+
+  .ps-manual {
+    background: #faf5ff; border-left: 4px solid #4B0082;
+    padding: 1.2rem 1.5rem; border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0;
+    margin-bottom: 2rem; font-size: 14px; color: var(--color-text-primary);
+    line-height: 1.6;
+  }
+  .ps-manual strong { font-weight: 600; }
+  .ps-manual ul { margin-top: 10px; margin-left: 1.2rem; color: #495057; }
+
+  .ps-score-bar { display: flex; gap: 8px; align-items: center; }
+  .ps-score-pill {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; font-family: var(--font-code);
+    background: var(--color-background-secondary); color: var(--color-text-secondary); border: 1px solid var(--color-border-tertiary);
+  }
+  .ps-score-pill.red { background: #FCEBEB; color: #A32D2D; border-color: #F09595; }
+  .ps-score-pill.blue { background: #E6F1FB; color: #185FA5; border-color: #85B7EB; }
+
+  .ps-teams { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 12px; margin-bottom: 1.5rem; align-items: start; }
+  .ps-team-card { border-radius: var(--border-radius-lg); border: 1px solid var(--color-border-tertiary); padding: 1.2rem; background: var(--color-background-primary); }
+  .ps-team-card.red-card { border-color: #F09595; background: #fff5f5; }
+  .ps-team-card.blue-card { border-color: #85B7EB; background: #f5f9ff; }
+  
+  .ps-team-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+  .red-card .ps-team-label { color: #A32D2D; }
+  .blue-card .ps-team-label { color: #185FA5; }
+  .ps-team-action { font-size: 13px; font-family: var(--font-code); line-height: 1.6; color: var(--color-text-primary); min-height: 40px; }
+
+  .ps-vs { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--color-text-secondary); padding-top: 2rem; }
+  .ps-section-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-secondary); margin-bottom: 12px; }
+
+  .ps-technique-select { margin-bottom: 2rem; }
+  .ps-techs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .ps-tech-btn {
+    padding: 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-border-tertiary);
+    background: var(--color-background-primary); cursor: pointer; text-align: left; transition: all 0.2s ease;
+  }
+  .ps-tech-btn:hover { border-color: var(--color-border-secondary); box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+  .ps-tech-btn.selected { border: 2px solid #378ADD; background: #f5f9ff; }
+  .ps-tech-btn .tb-code { font-size: 11px; font-family: var(--font-code); color: var(--color-text-secondary); }
+  .ps-tech-btn .tb-name { font-size: 14px; font-weight: 600; color: var(--color-text-primary); margin-top: 4px; }
+  .ps-tech-btn .tb-tactic { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+
+  .ps-actions { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .ps-btn { padding: 10px 20px; border-radius: var(--border-radius-md); border: none; font-family: var(--font-ui); font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .ps-btn:hover { opacity: 0.9; }
+  .ps-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .ps-btn.primary { background: #A32D2D; color: #fff; }
+  .ps-btn.defend { background: #4B0082; color: #fff; margin-top: 10px;}
+
+  .ps-result-box { border-radius: var(--border-radius-lg); border: 1px solid var(--color-border-tertiary); padding: 1.5rem; margin-bottom: 1.5rem; background: var(--color-background-secondary); display: none; }
+  .ps-result-box.visible { display: block; }
+  .ps-result-box.gap { border-left: 4px solid #F09595; }
+  .ps-result-box.detected { border-left: 4px solid #9FE1CB; }
+  .ps-result-box.patched { border-left: 4px solid #cda8eb; background: #faf5ff; }
+
+  .ps-result-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .gap .ps-result-title { color: #A32D2D; }
+  .detected .ps-result-title { color: #0F6E56; }
+  .patched .ps-result-title { color: #4B0082; }
+  .ps-result-body { font-size: 14px; color: var(--color-text-primary); line-height: 1.6; }
+
+  .ps-rule-input { margin-top: 15px; display: none; }
+  .ps-rule-input.visible { display: block; }
+  .ps-rule-input input { width: 100%; padding: 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-border-secondary); font-family: var(--font-code); font-size: 13px; background: #fff; color: var(--color-text-primary); }
+
+  .ps-log { border-radius: var(--border-radius-lg); border: 1px solid var(--color-border-tertiary); background: var(--color-background-secondary); padding: 1.5rem; margin-top: 1.5rem; }
+  .ps-log-entries { font-family: var(--font-code); font-size: 12px; line-height: 2; color: var(--color-text-primary); }
+  .ps-log-entry.ok { color: #0F6E56; }
+  .ps-log-entry.fail { color: #A32D2D; }
+  .ps-log-entry.info { color: #4B0082; }
+
+  .ps-progress { margin-bottom: 2rem; }
+  .ps-progress-bar { height: 8px; border-radius: 4px; background: var(--color-border-tertiary); overflow: hidden; margin-top: 8px; }
+  .ps-progress-fill { height: 100%; border-radius: 4px; background: #378ADD; transition: width 0.5s ease; }
+  .ps-progress-labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); margin-top: 6px; }
+  .ps-empty { font-size: 13px; color: var(--color-text-secondary); font-style: italic; }
+  .blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="ps-wrap">
+  <div class="ps-header">
+    <div>
+      <div class="ps-title">Purple Team Sim</div>
+      <div class="ps-subtitle">Exercício de Emulação de Adversários & SOC</div>
+    </div>
+    <div class="ps-score-bar">
+      <div class="ps-score-pill red" id="score-red">RED 0</div>
+      <div class="ps-score-pill blue" id="score-blue">BLUE 0</div>
+    </div>
+  </div>
+
+  <div class="ps-manual">
+    <div class="ps-section-label" style="color: #4B0082; margin-bottom: 8px;">📖 Manual do Operador</div>
+    O modelo Purple Team rompe o isolamento entre atacantes e defensores, transformando ataques em aprendizado.
+    <ul>
+      <li><strong>1. Emulação:</strong> O <strong style="color: #A32D2D;">Red Team</strong> executa táticas baseadas no MITRE ATT&CK.</li>
+      <li><strong>2. Análise:</strong> O <strong style="color: #185FA5;">Blue Team</strong> verifica a telemetria no SIEM/EDR. Falta de alertas indica um <em>Gap</em>.</li>
+      <li><strong>3. Evolução:</strong> Atue como o <strong style="color: #4B0082;">Purple Team</strong>! Crie uma regra de detecção e envie via API para o Python validar e fechar a brecha.</li>
+    </ul>
+  </div>
+
+  <div class="ps-teams">
+    <div class="ps-team-card red-card">
+      <div class="ps-team-label">Red Team</div>
+      <div class="ps-team-action" id="red-action"><span class="ps-empty">aguardando técnica...</span></div>
+    </div>
+    <div class="ps-vs">VS</div>
+    <div class="ps-team-card blue-card">
+      <div class="ps-team-label">Blue Team</div>
+      <div class="ps-team-action" id="blue-action"><span class="ps-empty">monitorando SIEM/EDR...</span></div>
+    </div>
+  </div>
+
+  <div class="ps-progress">
+    <div class="ps-section-label">Progresso da Defesa</div>
+    <div class="ps-progress-bar"><div class="ps-progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="ps-progress-labels">
+      <span id="progress-text">0 / 5 técnicas cobertas</span>
+      <span id="progress-pct">0%</span>
+    </div>
+  </div>
+
+  <div class="ps-technique-select">
+    <div class="ps-section-label">Escolha uma técnica de ataque (MITRE ATT&CK)</div>
+    <div class="ps-techs" id="techs-grid"></div>
+  </div>
+
+  <div class="ps-actions">
+    <button class="ps-btn primary" id="btn-attack" disabled onclick="executeAttack()">Executar Ataque</button>
+  </div>
+
+  <div class="ps-result-box" id="result-box">
+    <div class="ps-result-title" id="result-title"></div>
+    <div class="ps-result-body" id="result-body"></div>
+    <div class="ps-rule-input" id="rule-input">
+      <input type="text" id="rule-field" placeholder="ex: alertar quando powershell.exe..." />
+      <button class="ps-btn defend" id="btn-defend" onclick="applyRule()">Conectar SIEM e Aplicar Regra</button>
+    </div>
+  </div>
+
+  <div class="ps-log" id="log-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <div class="ps-section-label" style="margin-bottom: 0;">Log do Exercício</div>
+      <button class="ps-btn defend" style="margin-top: 0; font-size: 12px; padding: 6px 12px;" onclick="exportarEvidencia()">Gerar Relatório Forense (SHA-256)</button>
+    </div>
+    <div class="ps-log-entries" id="log-entries"><span class="ps-empty">nenhuma atividade ainda.</span></div>
+  </div>
+</div>
+
+<script>
+const TECHNIQUES = [
+  { id: "T1566.001", name: "Spearphishing", tactic: "Initial Access", redAction: "Enviando PDF malicioso via e-mail para 3 alvos...", blueBase: "Analisando tráfego de e-mail no SIEM...", gapMsg: "Nenhum alerta gerado. O anexo PDF passou pelo filtro de e-mail sem detecção.", detectedMsg: "Alerta disparado! Regra de filtro de anexos bloqueou o PDF malicioso.", ruleHint: "ex: bloquear PDFs com macro ativa + sender externo", recommendation: "Configurar sandbox de e-mail para detonar anexos suspeitos automaticamente." },
+  { id: "T1078", name: "Valid Accounts", tactic: "Defense Evasion", redAction: "Usando credenciais legítimas comprometidas para acesso...", blueBase: "Monitorando logs de autenticação no EDR...", gapMsg: "Login não gerou alerta. Credenciais válidas não foram identificadas como anomalia.", detectedMsg: "Alerta! Login de localização incomum detectado pela regra de geolocalização.", ruleHint: "ex: alertar login fora do horário comercial ou país diferente", recommendation: "Implementar MFA e análise de comportamento de usuário (UEBA)." },
+  { id: "T1059.001", name: "PowerShell", tactic: "Execution", redAction: "Executando script PowerShell ofuscado na máquina alvo...", blueBase: "Verificando logs de execução de processos no EDR...", gapMsg: "Script executou sem alerta. Política de execução do PowerShell não estava restrita.", detectedMsg: "Alerta! EDR detectou execução de PowerShell com parâmetros de ofuscação.", ruleHint: "ex: detectar powershell.exe com flags -EncodedCommand ou -Bypass", recommendation: "Ativar PowerShell Logging e restringir com AppLocker/WDAC." },
+  { id: "T1486", name: "Ransomware", tactic: "Impact", redAction: "Iniciando criptografia de arquivos na rede compartilhada...", blueBase: "Monitorando operações de arquivo em massa no SIEM...", gapMsg: "Criptografia iniciou sem alerta. Nenhuma regra para operações de arquivo em massa.", detectedMsg: "Alerta crítico! Operações de renomeação em massa detectadas pelo SIEM.", ruleHint: "ex: alertar quando >50 arquivos renomeados em menos de 60 segundos", recommendation: "Implementar honeypots de arquivos e backups offline testados regularmente." },
+  { id: "T1595", name: "Active Scanning", tactic: "Reconnaissance", redAction: "Realizando port scan na infraestrutura da organização...", blueBase: "Analisando tráfego de rede em busca de varreduras...", gapMsg: "Varredura não gerou alerta. Honeypots não estavam configurados.", detectedMsg: "Alerta! Varredura detectada pelo honeypot — IP bloqueado automaticamente.", ruleHint: "ex: alertar quando mesmo IP tentar >20 portas em menos de 5 segundos", recommendation: "Configurar honeypots e integrar com firewall para bloqueio automático." }
+];
+
+let selectedTech = null; let defenses = {}; let scores = { red: 0, blue: 0 }; let log = [];
+
+function init() {
+  const grid = document.getElementById('techs-grid');
+  TECHNIQUES.forEach(t => {
+    const btn = document.createElement('div');
+    btn.className = 'ps-tech-btn'; btn.id = 'tech-' + t.id;
+    btn.innerHTML = `<div class="tb-code">${t.id}</div><div class="tb-name">${t.name}</div><div class="tb-tactic">${t.tactic}</div>`;
+    btn.onclick = () => selectTech(t.id);
+    grid.appendChild(btn);
+  });
+}
+
+function selectTech(id) {
+  selectedTech = TECHNIQUES.find(t => t.id === id);
+  document.querySelectorAll('.ps-tech-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('tech-' + id).classList.add('selected');
+  document.getElementById('btn-attack').disabled = false;
+  document.getElementById('red-action').innerHTML = '<span class="ps-empty">pronto para executar: ' + selectedTech.name + '</span>';
+  document.getElementById('result-box').className = 'ps-result-box';
+}
+
+function executeAttack() {
+  if (!selectedTech) return;
+  document.getElementById('red-action').innerHTML = selectedTech.redAction + ' <span class="blink">|</span>';
+  document.getElementById('blue-action').innerHTML = selectedTech.blueBase + ' <span class="blink">|</span>';
+
+  setTimeout(() => {
+    if (defenses[selectedTech.id]) showDetected(); else showGap();
+  }, 1200);
+}
+
+function showGap() {
+  scores.red++; updateScores(); addLog('fail', `[GAP] ${selectedTech.id} — ataque não detectado`);
+  document.getElementById('red-action').innerHTML = '<b style="color:#A32D2D">Ataque executado com sucesso.</b>';
+  document.getElementById('blue-action').innerHTML = '<b style="color:#A32D2D">Nenhum alerta gerado.</b>';
+
+  const box = document.getElementById('result-box');
+  box.className = 'ps-result-box visible gap';
+  document.getElementById('result-title').innerText = 'Gap de Detecção Identificado';
+  document.getElementById('result-body').innerHTML = `<b>${selectedTech.gapMsg}</b><br><br><b>Recomendação:</b> ${selectedTech.recommendation}`;
+  document.getElementById('rule-input').className = 'ps-rule-input visible';
+  document.getElementById('rule-field').placeholder = selectedTech.ruleHint;
+}
+
+function showDetected() {
+  scores.blue++; updateScores(); addLog('ok', `[OK] ${selectedTech.id} — detectado pelo Blue Team`);
+  document.getElementById('red-action').innerHTML = '<b style="color:#A32D2D">Tentativa bloqueada.</b>';
+  document.getElementById('blue-action').innerHTML = '<b style="color:#0F6E56">Alerta gerado — ataque detectado!</b>';
+
+  const box = document.getElementById('result-box');
+  box.className = 'ps-result-box visible detected';
+  document.getElementById('result-title').innerText = 'Ataque Detectado!';
+  document.getElementById('result-body').innerHTML = `${selectedTech.detectedMsg}<br><br>A regra de detecção aplicada anteriormente funcionou perfeitamente.`;
+  document.getElementById('rule-input').className = 'ps-rule-input';
+}
+
+function applyRule() {
+  const rule = document.getElementById('rule-field').value.trim();
+  if (!rule) return;
+  
+  const btn = document.getElementById('btn-defend');
+  btn.innerText = "Validando no SIEM...";
+
+  fetch('/validar_regra', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+          regra: rule,
+          tech_id: selectedTech.id 
+      })
+  })
+  .then(response => response.json())
+  .then(data => {
+      btn.innerText = "Conectar SIEM e Aplicar Regra";
+      if(data.status === 'ok') {
+          defenses[selectedTech.id] = rule;
+          addLog('info', `[REGRA REGISTRADA NO PYTHON] ${selectedTech.id}: "${rule}"`);
+          updateScores();
+
+          const box = document.getElementById('result-box');
+          box.className = 'ps-result-box visible patched';
+          document.getElementById('result-title').innerText = 'Regra Validada pelo Python!';
+          document.getElementById('result-body').innerHTML = `Regra registrada com sucesso: <span style="font-family: var(--font-code); font-size:13px">"${rule}"</span><br><br>O Blue Team foi atualizado. Execute o ataque novamente para validar a mitigação.`;
+          document.getElementById('rule-input').className = 'ps-rule-input';
+          document.getElementById('rule-field').value = '';
+      } else {
+          alert("FALHA NA VALIDAÇÃO DO SIEM:\n" + data.mensagem + "\n\nTente usar palavras-chave relacionadas ao ataque (ex: powershell, pdf, login, port, etc).");
+      }
+  });
+}
+
+function exportarEvidencia() {
+  if (log.length === 0) {
+    alert("Não há atividades no log para exportar.");
+    return;
+  }
+
+  fetch('/gerar_relatorio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ logs: log })
+  })
+  .then(response => response.json())
+  .then(data => {
+      const blob = new Blob([data.relatorio_texto], { type: 'text/plain' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'evidencia_purple_team.txt';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      alert("Relatório exportado com sucesso!\n\nHASH SHA-256 DA EVIDÊNCIA:\n" + data.hash_sha256 + "\n\nGuarde este hash. Ele garante matematicamente que o arquivo não foi alterado na Cadeia de Custódia.");
+  });
+}
+
+function updateScores() {
+  const covered = Object.keys(defenses).length;
+  const total = TECHNIQUES.length;
+  const pct = Math.round((covered / total) * 100);
+  
+  document.getElementById('score-red').innerText = 'RED ' + scores.red;
+  document.getElementById('score-blue').innerText = 'BLUE ' + scores.blue;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').innerText = covered + ' / ' + total + ' técnicas cobertas';
+  document.getElementById('progress-pct').innerText = pct + '%';
+}
+
+function addLog(type, msg) {
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + ':' + now.getSeconds().toString().padStart(2,'0');
+  log.unshift({ type, msg, time });
+  const el = document.getElementById('log-entries');
+  el.innerHTML = log.slice(0, 8).map(e => `<div class="ps-log-entry ${e.type}">[${e.time}] ${e.msg}</div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
