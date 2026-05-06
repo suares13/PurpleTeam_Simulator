@@ -1,7 +1,9 @@
 <p align="center">
-  <a href="https://git.io/typing-svg">
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=32&pause=1000&color=4B0082&center=true&vCenter=true&width=600&lines=🛡️+PURPLE+TEAM+SIMULATOR+🕵️‍♀️;Emulação+de+Ataque+%26+Defesa" alt="Typing SVG" />
-  </a>
+  <img src="https://readme-typing-svg.herokuapp.com?font=Fira+Code&weight=700&size=30&pause=1000&color=4B0082&center=true&vCenter=true&width=600&lines=PURPLE+TEAM+SIMULATOR;Emulacao+de+Ataque+e+Defesa" alt="Typing SVG" />
+</p>
+
+<p align="center">
+  <img src="./assets/purple-team-sim.gif" alt="PURPLE TEAM SIMULATOR">
 </p>
 
 <p align="center">
